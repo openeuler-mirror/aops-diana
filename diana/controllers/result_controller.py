@@ -12,7 +12,9 @@
 # ******************************************************************************/
 import os
 from io import StringIO
-from flask import Response, request
+from flask import Response
+from vulcanus.restful.response import BaseResponse
+from vulcanus.restful.resp.state import SUCCEED
 from diana.database.dao.result_dao import ResultDao
 from diana.utils.schema.result import (
     QueryCheckResultHostSchema,
@@ -20,7 +22,6 @@ from diana.utils.schema.result import (
     CheckResultConfirmSchema,
     QueryResultDomainCountSchema,
 )
-from vulcanus.restful.response import BaseResponse
 
 
 class QueryCheckResultHost(BaseResponse):
@@ -130,7 +131,7 @@ class DownloadAlertReport(BaseResponse):
             alert_id = "Not-Content"
         response = Response(self._str_iterator(content))
         response.headers["Content-Type"] = "application/octet-stream"
-        response.headers["Content-Disposition"] = f"application;file_name={alert_id}.txt"
+        response.headers["Content-Disposition"] = f'attachment; filename="{alert_id}.txt"'
         return response
 
     @staticmethod
@@ -170,13 +171,21 @@ class DownloadAlertReport(BaseResponse):
             stream_content += _host + check_result
         return stream_content
 
-    @BaseResponse.handle(proxy=ResultDao)
+    @BaseResponse.handle(schema=QueryCheckResultHostSchema, proxy=ResultDao)
     def get(self, callback: ResultDao, **params):
         """
         Get file stream
         """
 
-        _, hosts = callback.query_result_host(params)
-        _, domain_info = callback.query_result_list(params)
+        host_status, hosts = callback.query_result_host(params)
+        # align with the domain branch below: any non-SUCCEED status (query error
+        # or no host data) must return the error code instead of producing a report
+        if host_status != SUCCEED:
+            return self.response(code=host_status)
+
+        domain_status, domain_info = callback.query_result_list(params)
+        if domain_status != SUCCEED:
+            return self.response(code=domain_status)
+
         stream_content = self._beautify_stream_content(hosts=hosts, domain=domain_info.get("result"))
-        return self._file_stream(content=stream_content, alert_id=request.args.get("alert_id", ""))
+        return self._file_stream(content=stream_content, alert_id=params.get("alert_id", ""))
