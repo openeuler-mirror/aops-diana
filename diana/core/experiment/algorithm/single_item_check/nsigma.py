@@ -24,7 +24,7 @@ class NSigma(BaseSingleItemAlgorithm):
     @property
     def info(self) -> Dict[str, str]:
         data = {
-            "algo_name": "ngisgma",
+            "algo_name": "nsigma",
             "field": "singlecheck",
             "description": "It's a single item check method using nsigma algorithm.",
             "path": "diana.core.experiment.algorithm.single_item_check.nsigma.NSigma",
