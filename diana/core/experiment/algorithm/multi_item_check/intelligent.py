@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 from adtk.data import validate_series
 from adtk.detector import LevelShiftAD, PersistAD, ThresholdAD
+from vulcanus.log.log import LOGGER
 
 from diana.core.experiment.algorithm import Algorithm
 from diana.core.experiment.algorithm.preprocess.aggregate import transfer_str_2_series, data_aggregation
@@ -76,7 +77,7 @@ class Intelligent(Algorithm):
             with open(path, 'r') as file_io:
                 self.config = json.load(file_io)
         except Exception as error:
-            print(error)
+            LOGGER.error("Failed to load intelligent config from '%s': %s" % (path, error))
             return
 
     @staticmethod
@@ -198,7 +199,6 @@ class Intelligent(Algorithm):
 
             filter_rule = metric_info.get('filter_rule')
             agg_data = data_aggregation(data[metric_name], filter_rule)
-            # print(agg_data)
             if len(agg_data) == 0:
                 continue
             aggregated_data[metric_name] = agg_data
@@ -361,7 +361,7 @@ class Intelligent(Algorithm):
         with open(config_path, 'w') as file_io:
             json.dump(config, file_io)
 
-        print("The global config has been written to", config_path)
+        LOGGER.info("The global config has been written to %s", config_path)
 
     def test(
         self, data: Dict[str, Dict[str, pd.Series]], truth: pd.Series, window: int = 100, step: int = 40
@@ -392,7 +392,5 @@ class Intelligent(Algorithm):
 
             cursor = cursor + step
 
-        print("dataset generated done")
-        print("number of sample:")
-        print(len(result))
+        LOGGER.info("Dataset generated done, number of sample: %d", len(result))
         return result, labels
