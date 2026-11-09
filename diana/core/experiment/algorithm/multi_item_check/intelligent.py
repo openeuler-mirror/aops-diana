@@ -290,6 +290,8 @@ class Intelligent(Algorithm):
             anomaly_detector.fit(series)
         elif algorithm_name == 'ThresholdAD':
             anomaly_detector = ThresholdAD(**kwargs)
+        else:
+            raise ValueError(f"Unsupported adtk algorithm name: '{algorithm_name}'")
 
         with open(file_path, "wb") as file_io:
             pickle.dump(anomaly_detector, file_io)
