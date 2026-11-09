@@ -29,7 +29,7 @@ def init_es():
     for index_name, body in MAPPINGS.items():
         res = dao.create_index(index_name, body)
         if not res:
-            raise ElasticsearchException("create elasticsearch index %s fail", index_name)
+            raise ElasticsearchException(f"create elasticsearch index {index_name} fail")
 
     LOGGER.info("create check related elasticsearch index succeed")
 
