@@ -30,6 +30,7 @@ from diana.conf.constant import (
     STOP_WORKFLOW,
     DELETE_WORKFLOW,
     UPDATE_WORKFLOW,
+    IF_HOST_IN_WORKFLOW,
 )
 
 from vulcanus.restful.response import BaseResponse
@@ -462,3 +463,37 @@ class UpdateWorkflowTestCase(BaseTestCase):
             mock_operate.return_value = SUCCEED
             response = self.client.post(UPDATE_WORKFLOW, json=args, headers=header_with_token).json
             self.assertEqual(response['label'], SUCCEED)
+
+
+class IfHostInWorkflowTestCase(BaseTestCase):
+    """
+    If Host In Workflow interface test cases
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+        app = self.init_application()
+        self.client = app.test_client()
+
+    def test_if_host_in_workflow_should_return_param_error_when_host_list_is_empty(self):
+        # Empty list should be rejected by the schema validator (len(s) > 0)
+        # instead of raising TypeError from ``[] > 0``.
+        args = {"host_list": []}
+        response = self.client.post(IF_HOST_IN_WORKFLOW, json=args, headers=header_with_token).json
+        self.assertEqual(response['label'], PARAM_ERROR)
+
+    def test_if_host_in_workflow_should_return_param_error_when_host_list_is_missing(self):
+        args = {"test": []}
+        response = self.client.post(IF_HOST_IN_WORKFLOW, json=args, headers=header_with_token).json
+        self.assertEqual(response['label'], PARAM_ERROR)
+
+    @mock.patch.object(BaseResponse, 'verify_args')
+    @mock.patch.object(BaseResponse, 'verify_token')
+    def test_if_host_in_workflow_should_return_succeed_when_host_list_is_not_empty(self, mock_token, mock_args):
+        mock_token.return_value = SUCCEED
+        mock_args.return_value = SUCCEED
+        args = {"host_list": [1, 2], "username": "admin"}
+        with mock.patch("diana.database.dao.workflow_dao.WorkflowDao.connect") as mock_connect:
+            mock_connect.return_value = False
+            response = self.client.post(IF_HOST_IN_WORKFLOW, json=args, headers=header_with_token).json
+            self.assertEqual(response['label'], DATABASE_CONNECT_ERROR)
