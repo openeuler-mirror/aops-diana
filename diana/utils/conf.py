@@ -57,19 +57,15 @@ class Config:
 
         for section in conf.sections():
             temp_config = dict()
-            for option in conf.items(section):
-                try:
-                    (key, value) = option
-                except IndexError:
-                    pass
-                else:
-                    if not value:
-                        continue
-                    if value.isdigit():
-                        value = int(value)
-                    elif value.lower() in ('true', 'false'):
-                        value = True if value.lower() == 'true' else False
-                    temp_config[key.upper()] = value
+            # configparser guarantees (key, value) pairs, so unpack directly
+            for key, value in conf.items(section):
+                if not value:
+                    continue
+                if value.isdigit():
+                    value = int(value)
+                elif value.lower() in ('true', 'false'):
+                    value = True if value.lower() == 'true' else False
+                temp_config[key.upper()] = value
             if temp_config:
                 # let default configuration be merged with configuration from config file
                 if hasattr(self, section):
