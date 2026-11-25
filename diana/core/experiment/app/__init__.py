@@ -83,6 +83,8 @@ class App:
                 }
         """
 
+        # cache of algo_module -> algo_path, so models sharing the same algorithm
+        # module are resolved only once
         algo_path_info = {}
 
         all_model = self._turn_algo_list_to_dict(ALGO_LIST)
@@ -93,15 +95,15 @@ class App:
                 LOGGER.debug('System has no such model %s' % model_id)
                 continue
 
-            if all_model[model_id]['algo_module'] in algo_path_info:
-                algo_path = algo_path_info[all_model[model_id]['algo_module']]
-
+            algo_module_name = all_model[model_id]['algo_module']
+            if algo_module_name in algo_path_info:
+                algo_path = algo_path_info[algo_module_name]
             else:
-                algo = all_model[model_id]
-                module_path, class_name = algo["algo_module"].rsplit('.', 1)
+                module_path, class_name = algo_module_name.rsplit('.', 1)
                 algo_module = import_module('.', module_path)
                 class_ = getattr(algo_module, class_name)
                 algo_path = deepcopy(class_().info)['path']
+                algo_path_info[algo_module_name] = algo_path
 
             models[model_id] = {'model_path': all_model[model_id]['model_path'], 'algo_path': algo_path}
 
