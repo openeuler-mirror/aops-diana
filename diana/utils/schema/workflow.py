@@ -85,4 +85,4 @@ class UpdateWorkflowSchema(Schema):
 
 
 class IfHostInWorkflowSchema(Schema):
-    host_list = fields.List(fields.Integer(), required=True, validate=lambda s: s > 0)
+    host_list = fields.List(fields.Integer(), required=True, validate=lambda s: len(s) > 0)
