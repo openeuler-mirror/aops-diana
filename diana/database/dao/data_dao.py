@@ -401,7 +401,7 @@ class DataDao(PromDbProxy):
             return SUCCEED, metric_list
 
         except (ValueError, TypeError, PrometheusApiClientException) as error:
-            LOGGER.error("host %s:%d Prometheus query metric list failed. %s" % (host_ip, host_port, error))
+            LOGGER.error("host %s:%s Prometheus query metric list failed. %s" % (host_ip, host_port, error))
             return DATABASE_QUERY_ERROR, []
 
     def __query_data_by_host(
