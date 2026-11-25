@@ -15,6 +15,7 @@ Time:
 Author:
 Description:
 """
+import hashlib
 import time
 from typing import Dict, Tuple
 import sqlalchemy
@@ -45,6 +46,10 @@ from diana.database.dao.model_dao import ModelDao
 from diana.database.dao.result_dao import ResultDao
 from diana.database.dao.workflow_dao import WorkflowDao
 from diana.errors.workflow_error import WorkflowExecuteError, WorkflowModelAssignError
+
+# domain_check_result.alert_id is a String(32) primary key that is referenced by the
+# alert_host/host_check_result foreign keys, so a generated alert id must never exceed it.
+ALERT_ID_MAX_LEN = 32
 
 
 class Workflow:
@@ -80,7 +85,7 @@ class Workflow:
             )
         )
         if insert_status != SUCCEED:
-            LOGGER.debug("Failed to insert domain workflow data.")
+            LOGGER.error("Failed to insert domain workflow data, alert_id: %s." % alert_id)
             raise WorkflowExecuteError
 
     @staticmethod
@@ -95,7 +100,7 @@ class Workflow:
                 )
                 != SUCCEED
             ):
-                LOGGER.debug("Failed to insert alert host workflow data.")
+                LOGGER.error("Failed to insert alert host workflow data, alert_id: %s." % alert_id)
                 raise WorkflowExecuteError
 
     @staticmethod
@@ -117,12 +122,38 @@ class Workflow:
                     )
                     != SUCCEED
                 ):
-                    LOGGER.debug("Failed to insert host check workflow data.")
+                    LOGGER.error("Failed to insert host check workflow data, alert_id: %s." % alert_id)
                     raise WorkflowExecuteError
 
-    def add_workflow_alert(self, network_monitor_data: dict, workflow: dict, domain: str, alert_time: str) -> str:
+    @staticmethod
+    def _build_alert_id(alert_time: int, domain: str) -> str:
+        """
+        Build an alert id that always fits the String(32) primary key column.
+
+        Keeps the readable '<timestamp>-<domain>' form when it fits; otherwise
+        hashes the domain so the value stays within the limit while remaining
+        deterministic and unique for the given (timestamp, domain) pair.
+
+        Args:
+            alert_time: alert timestamp in seconds
+            domain: domain name
+
+        Returns:
+            str: alert id whose length is no more than ALERT_ID_MAX_LEN
+        """
+        alert_id = f"{alert_time}-{domain}"
+        if len(alert_id) <= ALERT_ID_MAX_LEN:
+            return alert_id
+
+        suffix_len = max(ALERT_ID_MAX_LEN - len(str(alert_time)) - 1, 1)
+        digest = hashlib.md5(domain.encode("utf-8")).hexdigest()
+        return f"{alert_time}-{digest[:suffix_len]}"
+
+    def add_workflow_alert(
+        self, network_monitor_data: dict, workflow: dict, domain: str, alert_time: int
+    ) -> str:
         try:
-            alert_id = alert_time + "-" + domain
+            alert_id = self._build_alert_id(alert_time, domain)
             with ResultDao() as resultdao_proxy:
                 try:
                     self._insert_domain(
@@ -143,7 +174,7 @@ class Workflow:
                         LOGGER.error("Failed to delete the domain info, alert_id: %s." % alert_id)
                     return DATABASE_INSERT_ERROR
         except DatabaseConnectionFailed:
-            LOGGER.error("Connect mysql fail when insert built-in algorithm.")
+            LOGGER.error("Connect mysql failed when inserting workflow alert.")
             raise sqlalchemy.exc.SQLAlchemyError("Connect mysql failed.")
 
     @staticmethod
@@ -263,7 +294,7 @@ class Workflow:
         if storage:
             try:
                 storage_status = self.add_workflow_alert(
-                    network_monitor_data, workflow["workflow"], workflow["domain"], str(time_range[-1])
+                    network_monitor_data, workflow["workflow"], workflow["domain"], int(time_range[-1])
                 )
                 LOGGER.debug("Insert workflow '%s' execute result into database successful." % self.__workflow_id)
             except sqlalchemy.exc.SQLAlchemyError:
