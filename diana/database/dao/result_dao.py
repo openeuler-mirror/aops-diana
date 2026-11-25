@@ -291,7 +291,7 @@ class ResultDao(MysqlProxy):
                 "time": row.time,
                 "workflow_id": row.workflow_id,
                 "level": row.level,
-                "confirmed": False,
+                "confirmed": row.confirmed,
                 "workflow_name": row.workflow_name,
                 "host_num": row.count,
             }
@@ -309,8 +309,8 @@ class ResultDao(MysqlProxy):
             dict: {"count": int}
         """
         try:
-            fliters = {DomainCheckResult.username == data['username'], DomainCheckResult.confirmed == 0}
-            alert_count_query = self.session.query(func.count(DomainCheckResult.alert_id)).filter(*fliters).scalar()
+            filters = {DomainCheckResult.username == data['username'], DomainCheckResult.confirmed == 0}
+            alert_count_query = self.session.query(func.count(DomainCheckResult.alert_id)).filter(*filters).scalar()
 
         except SQLAlchemyError as error:
             LOGGER.error(error)
