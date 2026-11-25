@@ -31,7 +31,7 @@ class Register:
             return value
 
         if callable(target):
-            raise ValueError("register by method call is not support")
+            raise ValueError("register by method call is not supported")
 
         return lambda x: add(target, x)
 
