@@ -75,7 +75,7 @@ class CheckTaskKeeper:
             producer.send_msg(configuration.producer.get('TASK_NAME'), task_msg)
             return True
         except ProducerInitError as exp:
-            LOGGER.error("Produce task msg failed. ", exp)
+            LOGGER.error("Produce task msg failed. %s", exp)
             return False
 
     def add_timed_task(self, app: Optional[Flask] = None) -> None:
