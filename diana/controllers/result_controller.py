@@ -136,7 +136,7 @@ class DownloadAlertReport(BaseResponse):
     @staticmethod
     def _beautify_stream_content(hosts: dict, domain: dict) -> str:
         if not domain or not hosts.get("result"):
-            return "暂无domain和host信息"
+            return "No domain or host information available"
 
         stream_content = f"""
         Alert ID: {domain.get('alert_id')}
