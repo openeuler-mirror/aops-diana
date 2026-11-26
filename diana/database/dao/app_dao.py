@@ -101,7 +101,7 @@ class AppDao(ElasticsearchProxy):
         res = self.query(index, query_body, ["app_id", "version", "app_name", "description"])
         if res[0]:
             LOGGER.debug("query app list succeed")
-            result["total_page"] = (total_count + int(data["per_page"]) - 1) / int(data["per_page"])
+            result["total_page"] = (total_count + int(data["per_page"]) - 1) // int(data["per_page"])
             result["total_count"] = total_count
             for item in res[1]['hits']['hits']:
                 result["app_list"].append(item['_source'])
