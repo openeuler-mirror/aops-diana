@@ -1,5 +1,4 @@
 # from typing_extensions import Required
-from urllib import request
 from marshmallow import Schema, fields
 
 
