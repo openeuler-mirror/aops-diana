@@ -18,6 +18,7 @@ Description:
 from collections import defaultdict
 from typing import Dict, List
 
+from vulcanus.log.log import LOGGER
 from diana.core.experiment.algorithm import Algorithm
 from diana.core.experiment.app import App
 
@@ -78,6 +79,9 @@ class MysqlNetworkDiagnoseApp(App):
 
             model_id = detail[str(host_id)]
             model: Algorithm = self.model.get(model_id)
+            if model is None:
+                LOGGER.warning("Model '%s' is not loaded for host '%s', skip it." % (model_id, host_id))
+                continue
             result[host_id] = model.calculate(metrics, time_range)
 
         return result
