@@ -257,9 +257,13 @@ class DataDao(PromDbProxy):
 
         for metric_name, metric_list in query_info.items():
             if not metric_list:
-                _, metric_list = self.query_metric_list_of_host(host_ip, host_port, metric_name)
+                list_status, metric_list = self.query_metric_list_of_host(host_ip, host_port, metric_name)
+                if list_status == DATABASE_QUERY_ERROR:
+                    LOGGER.warning("Query metric list of host %s failed, skip metric '%s'." % (host_ip, metric_name))
+                    continue
             if not metric_list:
                 query_data[metric_name] = []
+                continue
             for metric_info in metric_list:
                 data_status, monitor_data = self.query_data(
                     time_range=time_range,
@@ -267,10 +271,11 @@ class DataDao(PromDbProxy):
                     metric=metric_info,
                     adjusted_range_step=query_range_step,
                 )
-                values = []
-                if data_status == SUCCEED:
-                    values = monitor_data[query_host["host_id"]][metric_info]
-                add_two_dim_dict(query_data, metric_name, metric_info, values)
+                host_data = monitor_data.get(query_host["host_id"])
+                if data_status not in [SUCCEED, PARTIAL_SUCCEED] or not host_data:
+                    LOGGER.warning("Query data of metric '%s' failed." % metric_info)
+                    continue
+                add_two_dim_dict(query_data, metric_name, metric_info, host_data.get(metric_info) or [])
 
         return SUCCEED, res
 
@@ -301,7 +306,7 @@ class DataDao(PromDbProxy):
                             'metric12{instance="172.168.128.164:8080"}': [], => get data list is empty
                             'metric13{instance="172.168.128.164:8080"}': None => get no data
                         },
-                        'id2': None => get no metric list of this host
+                        'id2': {} => get no metric list of this host
                     }
         """
 
@@ -314,21 +319,16 @@ class DataDao(PromDbProxy):
             host_id = host["host_id"]
             host_ip = host["host_ip"]
             host_port = host.get("instance_port", self.default_instance_port)
-            if host_id not in host_data_list.keys():
-                host_data_list[host_id] = None
+            host_data_list.setdefault(host_id, {})
 
             ret, metric_list = self.query_metric_list_of_host(host_ip, host_port, metric)
             if ret != SUCCEED:
                 status = PARTIAL_SUCCEED
-                host_data_list[host_id] = None
                 continue
             ret, data_list = self.__query_data_by_host(metric_list, time_range, adjusted_range_step)
             if ret != SUCCEED:
                 status = PARTIAL_SUCCEED
-            if not host_data_list[host_id]:
-                host_data_list[host_id] = data_list
-            else:
-                host_data_list[host_id].update(data_list)
+            host_data_list[host_id].update(data_list)
 
         return status, host_data_list
 

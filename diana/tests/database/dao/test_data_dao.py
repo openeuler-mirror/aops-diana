@@ -305,7 +305,7 @@ class DataDaoTestcase(unittest.TestCase):
         self.assertEqual(PARAM_ERROR, ret)
         self.assertDictEqual(data_list, {})
 
-    def test_query_data_should_return_None_when_no_metric_get(self):
+    def test_query_data_should_return_empty_when_no_metric_get(self):
         self.dao._prom.custom_query = MagicMock(return_value=[])
         self.dao._prom.custom_query_range = MagicMock(
             side_effect=raw_data_ret[0])
@@ -313,15 +313,15 @@ class DataDaoTestcase(unittest.TestCase):
         ret, data_list = self.dao.query_data(test_cases[1]["time_range"],
                                              test_cases[1]["host_list"])
         self.assertEqual(PARTIAL_SUCCEED, ret)
-        self.assertDictEqual(data_list, {1: None})
+        self.assertDictEqual(data_list, {1: {}})
 
-    def test_query_data_should_return_None_when_metric_list_failed(self):
+    def test_query_data_should_return_empty_when_metric_list_failed(self):
         self.dao._prom.custom_query = MagicMock(return_value=None)
 
         ret, data_list = self.dao.query_data(test_cases[0]["time_range"],
                                              test_cases[0]["host_list"])
         self.assertEqual(PARTIAL_SUCCEED, ret)
-        self.assertDictEqual(data_list, {1: None})
+        self.assertDictEqual(data_list, {1: {}})
 
     def test_query_data_should_return_None_when_metric_list_invalid(self):
         self.dao._prom.custom_query = MagicMock(
